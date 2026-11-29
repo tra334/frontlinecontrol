@@ -1238,7 +1238,7 @@
             const bg = "#6b7280"; /* allied stations are always grey */
             let inner = (s.sv || "?").toUpperCase().slice(0, 1);
             try {
-              if (typeof bIco === "function") inner = bIco("s", { id: s.id, sv: s.sv, name: s.name });
+              if (typeof bIco === "function") inner = bIco("s", { ally: true, id: s.id, sv: s.sv, name: s.name });
             } catch (e) {}
             const offline = p.online === false;
             const ring = offline ? "#9ca3af" : "#d1d5db";
