@@ -19,9 +19,10 @@
     const rows = (await call("/api/icons/mine")).icons, ok = {};
     let changed = false;
     rows.forEach(r => {
-      if (r.status === "approved") ok[r.slot] = SRC + r.id;
+      if (r.status === "approved" && /^[sh]/.test(r.slot)) ok[r.slot] = SRC + r.id;
       if (r.status === "rejected" && !flag("fc_icon_no_" + r.id)) { flag("fc_icon_no_" + r.id, "1"); toast("Icon not approved" + (r.reason ? ": " + r.reason : "")); }
     });
+    if (window.fcPacks) await fcPacks.rows(rows, SRC);
     for (const k in IMGS) if (IMGS[k].startsWith(SRC) && !ok[k]) { delete IMGS[k]; changed = true; }
     for (const k in ok) if (IMGS[k] !== ok[k]) { IMGS[k] = ok[k]; changed = true; }
     if (changed) { imgSave(); iconRefresh(); }
@@ -47,5 +48,6 @@
     catch (e) { toast(e.message); }
   };
   const tick = () => refresh().catch(e => console.warn("icons", e));
+  window.fcIcons = { call, upload, tick };
   setTimeout(tick, 6000); setInterval(tick, 60000);
 })();
