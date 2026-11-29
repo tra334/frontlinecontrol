@@ -3,7 +3,7 @@
   let cfg = null, rows = {}, ok = {}, ov = null, cur = "";
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const css = document.createElement("style");
-  css.textContent = ".vimg{display:flex;flex-direction:column;align-items:center;cursor:pointer}.vimg img{max-width:64px;max-height:64px}.vimg span{font:700 10px/12px system-ui;color:#fff;background:#000b;border-radius:6px;padding:1px 5px}";
+  css.textContent = ".vimg{display:flex;flex-direction:column;align-items:center;cursor:pointer}.leaflet-container .leaflet-marker-pane .vimg img,.vimg img{max-width:48px!important;max-height:48px!important}.vimg span{font:700 10px/12px system-ui;color:#fff;background:#000b;border-radius:6px;padding:1px 5px}";
   document.head.appendChild(css);
 
   async function load(list, src) {
@@ -50,7 +50,7 @@
       if (cfg.packs.length >= 5) return toast("You can have up to 5 packs");
       const name = prompt("Pack name, for example London police"); if (!name) return;
       cur = [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, "0")).join("");
-      cfg.packs.push({ id: cur, name }); save();
+      cfg.packs.push({ id: cur, name }); if (cfg.packs.length === 1) cfg.global = cur; save();
     });
     on("[data-del]", "onclick", () => { if (confirm("Delete this pack and its images?")) { cfg.packs = cfg.packs.filter(p => p.id !== cur); save(); } });
     on("[data-up]", "onclick", e => {
