@@ -275,6 +275,7 @@ body.logged-out main{max-width:none}
     <div class="nav-grp admin-only">Communicate</div>
     <button data-t="n"><svg class="i"><use href="#i-mega"/></svg>Announce</button>
     <button data-t="l"><svg class="i"><use href="#i-log"/></svg>Action log</button>
+    <button data-t="u"><svg class="i"><use href="#i-grid"/></svg>Icons</button>
   </nav>
   <div class="who" id="who" hidden><span class="av" id="who-av"></span><div class="wt"><b id="who-name"></b><small id="who-role"></small></div></div>
   <button class="btn sm" id="out" hidden>Sign out</button>
@@ -1213,9 +1214,26 @@ const MS_VRANK = {pump:0,rt:1,wc:2,alp:3,icu:4,fo:1,wf:2,wru:1,hmu:3,usar:4,irv:
     clearInterval(srvTimer); srvTimer = setInterval(srvRun, 30000);
   }
 
+  async function showIcons() {
+    const m = $("#main"); m.innerHTML = '<div class="card mu">Loading…</div>';
+    try {
+      const list = (await api("/api/icons/queue")).icons;
+      m.innerHTML = list.length ? list.map(x => `<div class="card" data-i="${esc(x.id)}" style="margin-bottom:10px"><img alt="Uploaded icon" style="max-width:200px;background:#888"><div class="mu">${esc(x.status)}, building ${esc(x.slot)}, player ${esc(x.uid)}, ${Math.ceil(x.size / 1024)} KB</div><div class="row">${x.status === "pending" ? '<button class="btn pri" data-s="approved">Approve</button>' : ""}<button class="btn red" data-s="rejected">${x.status === "pending" ? "Reject" : "Revoke"}</button></div></div>`).join("") : '<div class="card mu">No images to review.</div>';
+      for (const c of m.querySelectorAll("[data-i]")) {
+        const id = c.dataset.i;
+        c.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => {
+          const why = b.dataset.s === "rejected" ? prompt("Reason (shown to the player)") : "";
+          if (why === null) return;
+          try { await api("/api/icons/review?id=" + id + "&status=" + b.dataset.s + "&reason=" + encodeURIComponent(why), {}); c.remove(); } catch (e) { toast(e.message); }
+        });
+      }
+      for (const c of m.querySelectorAll("[data-i]")) c.querySelector("img").src = (await api("/api/icons/preview?id=" + c.dataset.i)).src;
+    } catch (e) { toast(e.message); }
+  }
+
   function show() {
     clearInterval(srvTimer);
-    if (tab === "o") showOverview(); else if (tab === "s") showServer(); else if (tab === "p") showPlayers(); else if (tab === "r") showRooms(); else if (tab === "n") showAnnounce(); else if (tab === "b") showBonuses(); else if (tab === "m") showMissions(); else if (tab === "i") showIncidents(); else showLog();
+    if (tab === "u") showIcons(); else if (tab === "o") showOverview(); else if (tab === "s") showServer(); else if (tab === "p") showPlayers(); else if (tab === "r") showRooms(); else if (tab === "n") showAnnounce(); else if (tab === "b") showBonuses(); else if (tab === "m") showMissions(); else if (tab === "i") showIncidents(); else showLog();
   }
   document.querySelectorAll("#tabs button").forEach(b => { b.onclick = () => { tab = b.dataset.t; document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b)); show(); window.scrollTo(0, 0); }; });
 
@@ -1230,7 +1248,7 @@ const MS_VRANK = {pump:0,rt:1,wc:2,alp:3,icu:4,fo:1,wf:2,wru:1,hmu:3,usar:4,irv:
     }
     const staff = me.perms || [];
     document.body.classList.toggle("dev-view", !staff.includes("admin"));
-    document.querySelectorAll("#tabs button").forEach(b => { if (["o", "r", "n", "b", "m", "i", "s", "l"].includes(b.dataset.t)) b.hidden = !staff.includes("admin"); });
+    document.querySelectorAll("#tabs button").forEach(b => { if (["o", "r", "n", "b", "m", "i", "s", "l", "u"].includes(b.dataset.t)) b.hidden = !staff.includes("admin"); });
     document.body.classList.remove("logged-out"); document.body.classList.add("signed-in"); $("#tabs").hidden = false; $("#out").hidden = false;
     try {
       const em = (session() && session().user && session().user.email) || "";
