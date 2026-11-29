@@ -7,7 +7,7 @@
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const css = document.createElement("style");
   css.textContent = ".vimg{display:flex;flex-direction:column;align-items:center;cursor:pointer}.leaflet-container .leaflet-marker-pane .vimg img,.vimg img{max-width:48px!important;max-height:48px!important}.vimg span{font:700 10px/12px system-ui;color:#fff;background:#000b;border-radius:6px;padding:1px 5px}";
-  css.textContent += ".cp{position:fixed;inset:0;z-index:9500;background:#0008;display:flex;justify-content:center;align-items:center}.cp-box{background:var(--card);color:var(--tx);width:100%;max-width:520px;height:100%;max-height:820px;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}.cp-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--bd);font-size:18px}.cp-body{flex:1;min-height:0;overflow:auto;padding:12px 16px 24px}.cp-tabs,.cp-pair{display:flex;gap:8px}.cp-tabs{margin-bottom:12px}.cp-tabs>*{flex:1}.cp-btn{border:1px solid var(--bd);background:transparent;color:var(--tx);border-radius:8px;padding:8px 12px;margin:4px 4px 4px 0;font:600 14px system-ui;cursor:pointer}.cp-btn.main{background:var(--a);border-color:var(--a);color:#fff}.cp-btn.danger{color:#ef4444}.cp-card{border:1px solid var(--bd);border-radius:12px;padding:12px;margin:8px 0}.cp-name{border:0;background:none;padding:0;color:var(--tx);font:700 16px system-ui;text-decoration:underline;cursor:pointer}.cp-sub{color:var(--mu);font-size:12px;margin:4px 0}.cp-slot{flex:1;min-width:0;text-align:center}.cp-img{display:block;width:100%;height:72px;object-fit:contain;background:#8883;border-radius:8px}.cp-check{display:flex;gap:10px;align-items:center;padding:8px 0}.cp-check[hidden]{display:none}.cp-find{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:16px}.cp-stations{max-height:260px;overflow:auto}.cp summary{font-weight:700;padding:10px 0;cursor:pointer}";
+  css.textContent += ".cp{position:fixed;inset:0;z-index:9500;background:#0008;display:flex;justify-content:center;align-items:center}.cp-box{background:var(--card);color:var(--tx);width:100%;max-width:520px;height:100%;max-height:820px;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}.cp-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--bd);font-size:18px}.cp-body{flex:1;min-height:0;overflow:auto;padding:12px 16px 24px}.cp-tabs,.cp-pair{display:flex;gap:8px}.cp-tabs{margin-bottom:12px}.cp-tabs>*{flex:1}.cp-btn{border:1px solid var(--bd);background:transparent;color:var(--tx);border-radius:8px;padding:8px 12px;margin:4px 4px 4px 0;font:600 14px system-ui;cursor:pointer}.cp-btn.main{background:var(--a);border-color:var(--a);color:#fff}.cp-btn.danger{color:#ef4444}.cp-card{border:1px solid var(--bd);border-radius:12px;padding:12px;margin:8px 0}.cp-name{border:0;background:none;padding:0;color:var(--tx);font:700 16px system-ui;text-decoration:underline;cursor:pointer}.cp-sub{color:var(--mu);font-size:12px;margin:4px 0}.cp-slot{flex:1;min-width:0;text-align:center}.cp-img{display:block;width:100%;height:72px;object-fit:contain;background:#8883;border-radius:8px}.cp-check{display:flex;gap:10px;align-items:center;padding:8px 0}.cp-check[hidden]{display:none}.cp-find{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:16px}.cp-stations{max-height:260px;overflow:auto}.vxthumb{width:52px;height:38px;object-fit:contain;flex:none;cursor:pointer;background:#8882;border-radius:6px}.cp summary{font-weight:700;padding:10px 0;cursor:pointer}";
   document.head.appendChild(css);
 
   async function load(list, src) {
@@ -15,7 +15,7 @@
     const before = JSON.stringify([rows, ok, pubs]); base = src; pubs = (await fcIcons.call("/api/icons/public")).packs; rows = {}; ok = {};
     list.forEach(r => { if (r.slot[0] !== "v") return; rows[r.slot] = r; if (r.status === "approved") ok[r.slot] = src + r.id; });
     others().forEach(p => { for (const k in p.images) ok["v" + p.id + "_" + k] = src + p.images[k]; });
-    if (before !== JSON.stringify([rows, ok, pubs])) draw();
+    if (before !== JSON.stringify([rows, ok, pubs])) { draw(); repaint(); }
   }
   // marker html for a unit, or null to keep the normal callsign marker
   function html(u) {
@@ -25,9 +25,11 @@
     const lit = (u.st === "out" || u.st === "hosp") && !calm.matches;
     return '<div class="vimg"><img src="' + ((lit && ok[key + "f"]) || still) + '" alt="' + esc(u.cs) + '" draggable="false">' + (cfg.label ? "<span>" + esc(u.cs) + "</span>" : "") + "</div>";
   }
+  // redraw station lists so thumbnails follow pack changes
+  function repaint() { try { const v = document.querySelector("#v"); if (v) v.dataset.n = v.dataset.k = ""; iconRefresh(); } catch (e) { console.warn("repaint", e); } }
   async function save() {
     try { cfg = (await fcIcons.call("/api/icons/packs", "POST", new Blob([JSON.stringify(cfg)], { type: "application/json" }))).config; } catch (e) { toast(e.message); cfg = null; await fcIcons.tick(); }
-    draw();
+    draw(); repaint();
   }
   const others = () => pubs.filter(p => !cfg.packs.some(m => m.id === p.id));
   const SERVICES = { f: "Fire", p: "Police", a: "Ambulance", aa: "Air ambulance", ph: "Police air support" };
@@ -82,6 +84,28 @@
     } catch (x) { console.warn("preview", x); }
     fetching = false;
   }
+  function pick(slot) {
+    const i = document.createElement("input"); i.type = "file"; i.accept = "image/png,image/apng,image/gif,image/webp";
+    i.onchange = async () => {
+      const f = i.files[0]; if (!f) return;
+      if (f.size > 3 * 1048576) return toast("Images can be up to 3 MB");
+      try { await fcIcons.upload(slot, f); toast("Sent for approval. It applies to this vehicle type wherever the pack is used."); await fcIcons.tick(); } catch (x) { toast(x.message); }
+    };
+    i.click();
+  }
+  const packFor = u => cfg && (cfg.stations[u.sid] || cfg.global);
+  // small static preview shown beside the callsign in station lists
+  function thumb(u) {
+    const src = ok["v" + packFor(u) + "_" + u.ty + "_s"];
+    return src ? '<img class="vxthumb" src="' + src + '" alt="" onclick="openUI(' + u.id + ')">' : "";
+  }
+  // quick change from a vehicle's three-dot menu (the file picker must open straight from the tap)
+  function change(unitId, kind) {
+    const u = S.un.find(x => x.id === unitId); if (!u) return;
+    const pid = packFor(u);
+    if (!pid || !cfg.packs.some(p => p.id === pid)) { toast("First use one of your own packs at this station"); return open(); }
+    pick("v" + pid + "_" + u.ty + "_" + kind);
+  }
   function draw() {
     if (!ov || !cfg) return;
     const p = (view === "mine" ? cfg.packs : pubs).find(x => x.id === cur);
@@ -116,15 +140,7 @@
       cfg.packs.push({ id: cur, name }); save();
     });
     on("[data-del]", "onclick", () => { if (confirm("Delete this pack and its images?")) { cfg.packs = cfg.packs.filter(x => x.id !== cur); cur = ""; save(); } });
-    on("[data-up]", "onclick", e => {
-      const i = document.createElement("input"); i.type = "file"; i.accept = "image/png,image/apng,image/gif,image/webp";
-      i.onchange = async () => {
-        const f = i.files[0]; if (!f) return;
-        if (f.size > 3 * 1048576) return toast("Images can be up to 3 MB");
-        try { await fcIcons.upload(e.dataset.up, f); toast("Image sent for approval"); await fcIcons.tick(); } catch (x) { toast(x.message); }
-      };
-      i.click();
-    });
+    on("[data-up]", "onclick", e => pick(e.dataset.up));
     on("[data-rm]", "onclick", async e => { try { await fcIcons.call("/api/icons/remove?slot=" + e.dataset.rm, "POST"); await fcIcons.tick(); } catch (x) { toast(x.message); } });
     previews();
   }
@@ -137,5 +153,5 @@
     ov.querySelector("[data-x]").onclick = () => { ov.remove(); ov = null; };
     document.body.appendChild(ov); draw();
   }
-  window.fcPacks = { rows: load, html, open };
+  window.fcPacks = { rows: load, html, open, thumb, change };
 })();
