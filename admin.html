@@ -1217,17 +1217,24 @@ const MS_VRANK = {pump:0,rt:1,wc:2,alp:3,icu:4,fo:1,wf:2,wru:1,hmu:3,usar:4,irv:
   async function showIcons() {
     const m = $("#main"); m.innerHTML = '<div class="card mu">Loading…</div>';
     try {
-      const list = (await api("/api/icons/queue")).icons;
-      m.innerHTML = list.length ? list.map(x => `<div class="card" data-i="${esc(x.id)}" style="margin-bottom:10px"><img alt="Uploaded icon" style="max-width:200px;background:#888"><div class="mu">${esc(x.status)}, building ${esc(x.slot)}, player ${esc(x.uid)}, ${Math.ceil(x.size / 1024)} KB</div><div class="row">${x.status === "pending" ? '<button class="btn pri" data-s="approved">Approve</button>' : ""}<button class="btn red" data-s="rejected">${x.status === "pending" ? "Reject" : "Revoke"}</button></div></div>`).join("") : '<div class="card mu">No images to review.</div>';
+      const list = (await api("/api/icons/queue")).icons, groups = {};
+      list.forEach(x => (groups[x.uid + (x.slot[0] === "v" ? x.slot.slice(0, 9) : "")] ||= []).push(x));
+      const label = x => { if (x.slot[0] !== "v") return "Building " + x.slot; const [, t, k] = x.slot.split("_"); return ((U[t] || [])[1] || t) + (k === "f" ? ", flashing" : ", static"); };
+      m.innerHTML = Object.values(groups).map(g => `<div class="card" style="margin-bottom:10px"><h3>${esc(g[0].pack || "Building icons")}</h3><div class="mu">Player ${esc(g[0].uid)}</div><button class="btn pri" data-all>Approve all pending in this group</button>${g.map(x => `<div data-i="${esc(x.id)}" data-st="${esc(x.status)}" style="margin-top:10px"><img alt="Uploaded image" style="max-width:200px;background:#888"><div class="mu">${esc(label(x))} (${esc(x.status)})</div><div class="row">${x.status === "pending" ? '<button class="btn" data-s="approved">Approve</button>' : ""}<button class="btn red" data-s="rejected">${x.status === "pending" ? "Reject" : "Revoke"}</button></div></div>`).join("")}</div>`).join("") || '<div class="card mu">No images to review.</div>';
+      const send = async (rows, status) => {
+        const why = status === "rejected" ? prompt("Reason (shown to the player)") : "";
+        if (why === null || !rows.length) return;
+        try { await api("/api/icons/review?id=" + rows.map(r => r.dataset.i).join(",") + "&status=" + status + "&reason=" + encodeURIComponent(why), {}); rows.forEach(r => r.remove()); } catch (e) { toast(e.message); }
+      };
+      m.querySelectorAll("[data-s]").forEach(b => b.onclick = () => send([b.closest("[data-i]")], b.dataset.s));
+      // approve all only covers images whose preview has loaded
+      m.querySelectorAll("[data-all]").forEach(b => b.onclick = () => send([...b.parentElement.querySelectorAll('[data-st="pending"][data-seen]')], "approved"));
       for (const c of m.querySelectorAll("[data-i]")) {
-        const id = c.dataset.i;
-        c.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => {
-          const why = b.dataset.s === "rejected" ? prompt("Reason (shown to the player)") : "";
-          if (why === null) return;
-          try { await api("/api/icons/review?id=" + id + "&status=" + b.dataset.s + "&reason=" + encodeURIComponent(why), {}); c.remove(); } catch (e) { toast(e.message); }
-        });
+        if (!c.isConnected) continue;
+        try { c.querySelector("img").src = (await api("/api/icons/preview?id=" + c.dataset.i)).src; c.dataset.seen = 1; } catch (e) { toast(e.message); }
+        await new Promise(r => setTimeout(r, 220)); // stay under the server's rate limit
+        if (tab !== "u") return;
       }
-      for (const c of m.querySelectorAll("[data-i]")) c.querySelector("img").src = (await api("/api/icons/preview?id=" + c.dataset.i)).src;
     } catch (e) { toast(e.message); }
   }
 
