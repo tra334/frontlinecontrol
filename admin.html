@@ -1217,10 +1217,15 @@ const MS_VRANK = {pump:0,rt:1,wc:2,alp:3,icu:4,fo:1,wf:2,wru:1,hmu:3,usar:4,irv:
   async function showIcons() {
     const m = $("#main"); m.innerHTML = '<div class="card mu">Loading…</div>';
     try {
-      const list = (await api("/api/icons/queue")).icons, groups = {};
+      const data = await api("/api/icons/queue"), list = data.icons, groups = {};
       list.forEach(x => (groups[x.uid + (x.slot[0] === "v" ? x.slot.slice(0, 9) : "")] ||= []).push(x));
       const label = x => { if (x.slot[0] !== "v") return "Building " + x.slot; const [, t, k] = x.slot.split("_"); return ((U[t] || [])[1] || t) + (k === "f" ? ", flashing" : ", static"); };
       m.innerHTML = Object.values(groups).map(g => `<div class="card" style="margin-bottom:10px"><h3>${esc(g[0].pack || "Building icons")}</h3><div class="mu">Player ${esc(g[0].uid)}</div><button class="btn pri" data-all>Approve all pending in this group</button>${g.map(x => `<div data-i="${esc(x.id)}" data-st="${esc(x.status)}" style="margin-top:10px"><img alt="Uploaded image" style="max-width:200px;background:#888"><div class="mu">${esc(label(x))} (${esc(x.status)})</div><div class="row">${x.status === "pending" ? '<button class="btn" data-s="approved">Approve</button>' : ""}<button class="btn red" data-s="rejected">${x.status === "pending" ? "Reject" : "Revoke"}</button></div></div>`).join("")}</div>`).join("") || '<div class="card mu">No images to review.</div>';
+      m.insertAdjacentHTML("afterbegin", data.listings.map((p, i) => `<div class="card" style="margin-bottom:10px"><h3>Public pack: ${esc(p.name)}${p.verified ? " (verified admin)" : ""}</h3><div class="mu">Player ${esc(p.uid)}, ${p.listed ? "listed" : "waiting for approval"}</div><div class="row">${p.listed ? "" : `<button class="btn pri" data-l="${i}" data-v="approved">Approve listing</button>`}<button class="btn red" data-l="${i}" data-v="rejected">${p.listed ? "Unlist" : "Reject listing"}</button></div></div>`).join(""));
+      m.querySelectorAll("[data-l]").forEach(b => b.onclick = async () => {
+        const p = data.listings[b.dataset.l];
+        try { await api("/api/icons/listing?" + new URLSearchParams({ uid: p.uid, id: p.id, name: p.name, status: b.dataset.v }), {}); showIcons(); } catch (e) { toast(e.message); }
+      });
       const send = async (rows, status) => {
         const why = status === "rejected" ? prompt("Reason (shown to the player)") : "";
         if (why === null || !rows.length) return;
