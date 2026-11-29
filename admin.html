@@ -255,6 +255,20 @@ body.logged-out main{max-width:none}
 .who b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who small{display:block;color:var(--mu);font-size:12px}
 .who small .rb{margin:2px 0 0}
+
+/* announcement editor */
+.ed-tb{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.ed-tb button{min-width:36px;height:34px;padding:0 9px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);border-radius:8px;font-weight:700;font-size:14px;cursor:pointer}
+.ed-tb button:hover{border-color:var(--ac);color:var(--ac)}
+.ed-link{display:none;gap:6px;margin-bottom:6px}.ed-link.on{display:flex}.ed-link input{flex:1}.ed-link .btn{flex:none}
+.ed-pv{border:1px dashed var(--bd);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--card2);min-height:44px}
+.ed-pv .pvh{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu);text-transform:uppercase;margin-bottom:4px}
+.fc-rich{overflow-wrap:anywhere}.fc-rich>:first-child{margin-top:0}.fc-rich>:last-child{margin-bottom:0}
+.fc-rich p{margin:0 0 .6em}.fc-rich h3,.fc-rich h4{margin:.8em 0 .3em;font-size:1em;text-transform:none;letter-spacing:0;color:var(--tx)}
+.fc-rich ul,.fc-rich ol{margin:0 0 .6em;padding-left:1.3em}
+.fc-rich a{color:var(--ac);text-decoration:underline}
+.item .m .fc-rich{display:block;font-size:13px;color:var(--mu)}
+.ck{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px}.ck input{width:auto;flex:none}
 </style>
 </head>
 <body>
@@ -294,6 +308,7 @@ body.logged-out main{max-width:none}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="js/data.js"></script>
+<script src="js/richtext.js"></script>
 <script>
 (function () {
   "use strict";
@@ -778,19 +793,67 @@ body.logged-out main{max-width:none}
     } catch (e) { $("#lg").innerHTML = '<span style="color:var(--rd)">' + esc(e.message) + "</span>"; }
   }
 
-  // ---------- announcements (banner in the game) ----------
+  // ---------- announcements (inbox message + optional banner in the game) ----------
   async function showAnnounce() {
-    $("#main").innerHTML = `<h3 style="margin-top:4px">New announcement</h3><div class="card">
+    $("#main").innerHTML = `<h3 style="margin-top:4px">New message to all players</h3><div class="card">
       <input id="an_t" placeholder="Title" maxlength="120" style="margin-bottom:8px">
-      <textarea id="an_b" rows="4" placeholder="Message to players" maxlength="1000" style="width:100%;margin-bottom:8px"></textarea>
-      <div class="row"><select id="an_h"><option value="1">Show for 1 hour</option><option value="24" selected>Show for 1 day</option><option value="168">Show for 7 days</option><option value="0">Until I end it</option></select><button class="btn pri" id="an_go">Publish</button></div>
-      <div class="mu" style="margin-top:8px">Players see this as a banner when they open the game. They can close it.</div></div>
-      <h3>Announcements</h3><div class="card" id="an_list"><div class="mu">Loading…</div></div>`;
+      <div class="ed-tb" id="an_tb" role="toolbar" aria-label="Formatting">
+        <button type="button" data-f="b" title="Bold (Ctrl+B)"><b>B</b></button>
+        <button type="button" data-f="i" title="Italic (Ctrl+I)"><i>I</i></button>
+        <button type="button" data-f="u" title="Underline (Ctrl+U)"><u>U</u></button>
+        <button type="button" data-f="h" title="Heading">H</button>
+        <button type="button" data-f="ul" title="Bulleted list">• List</button>
+        <button type="button" data-f="ol" title="Numbered list">1. List</button>
+        <button type="button" data-f="a" title="Add a link (Ctrl+K)">🔗 Link</button>
+      </div>
+      <div class="ed-link" id="an_lk"><input id="an_lu" placeholder="https://…" inputmode="url" autocomplete="off"><button type="button" class="btn pri sm" id="an_la">Add link</button></div>
+      <textarea id="an_b" rows="7" placeholder="Message to players" maxlength="3000" style="width:100%;margin-bottom:4px"></textarea>
+      <div class="mu">Web addresses you type are made clickable automatically.</div>
+      <div class="ed-pv"><div class="pvh">Preview</div><div class="fc-rich" id="an_pv"><span class="mu">Nothing to preview yet</span></div></div>
+      <label class="ck"><input type="checkbox" id="an_bn" checked> Also show as a banner when players open the game</label>
+      <div class="row"><select id="an_h"><option value="1">Banner for 1 hour</option><option value="24" selected>Banner for 1 day</option><option value="168">Banner for 7 days</option><option value="0">Banner until I end it</option></select><button class="btn pri" id="an_go">Send to everyone</button></div>
+      <div class="mu" style="margin-top:8px">Every message goes into the Inbox in the game header, from “Frontline Control Team”. Players can read it but not reply. The banner, if on, can be closed by players.</div></div>
+      <h3>Sent messages</h3><div class="card" id="an_list"><div class="mu">Loading…</div></div>`;
+    const ta = $("#an_b"), pv = $("#an_pv"), lk = $("#an_lk"), lu = $("#an_lu");
+    const preview = () => { pv.innerHTML = ta.value.trim() ? FCRich.render(ta.value) : '<span class="mu">Nothing to preview yet</span>'; };
+    ta.addEventListener("input", preview);
+    // wrap the selected text (or a placeholder) with markers; for line formats, prefix each selected line
+    function wrap(pre, post, ph) {
+      const s0 = ta.selectionStart, e0 = ta.selectionEnd, sel = ta.value.slice(s0, e0) || ph;
+      ta.setRangeText(pre + sel + post, s0, e0, "end");
+      ta.setSelectionRange(s0 + pre.length, s0 + pre.length + sel.length); ta.focus(); preview();
+    }
+    function lines(prefix) {
+      const v = ta.value; let s0 = v.lastIndexOf("\n", ta.selectionStart - 1) + 1, e0 = v.indexOf("\n", ta.selectionEnd); if (e0 < 0) e0 = v.length;
+      const block = (v.slice(s0, e0) || "Item").split("\n").map((l, n) => (typeof prefix === "function" ? prefix(n) : prefix) + l.replace(/^\s*(?:#{1,2}\s+|[-•]\s+|\d+[.)]\s+)/, "")).join("\n");
+      ta.setRangeText(block, s0, e0, "end"); ta.focus(); preview();
+    }
+    let savedSel = null;
+    function openLink() {
+      savedSel = [ta.selectionStart, ta.selectionEnd]; lk.classList.add("on"); lu.value = ""; lu.focus();
+    }
+    function addLink() {
+      let u = lu.value.trim(); if (!u) return;
+      if (!/^(https?:\/\/|mailto:)/i.test(u)) u = /@/.test(u) && !/\//.test(u) ? "mailto:" + u : "https://" + u;
+      const [s0, e0] = savedSel || [ta.selectionStart, ta.selectionEnd], sel = ta.value.slice(s0, e0) || "link text";
+      ta.focus(); ta.setRangeText("[" + sel + "](" + u + ")", s0, e0, "end"); lk.classList.remove("on"); preview();
+    }
+    $("#an_la").onclick = addLink;
+    lu.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); addLink(); } else if (e.key === "Escape") { lk.classList.remove("on"); ta.focus(); } };
+    const F = { b: () => wrap("**", "**", "bold text"), i: () => wrap("*", "*", "italic text"), u: () => wrap("__", "__", "underlined text"), h: () => lines("## "), ul: () => lines("- "), ol: () => lines(n => (n + 1) + ". "), a: openLink };
+    $("#an_tb").onclick = e => { const b = e.target.closest("button[data-f]"); if (b) F[b.dataset.f](); };
+    ta.addEventListener("keydown", e => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = e.key.toLowerCase(); if (k === "b" || k === "i" || k === "u" || k === "k") { e.preventDefault(); F[k === "k" ? "a" : k](); }
+    });
     $("#an_go").onclick = async () => {
-      const title = $("#an_t").value.trim(), body = $("#an_b").value.trim();
+      const title = $("#an_t").value.trim(), body = ta.value.trim();
       if (!title || !body) { toast("Write a title and a message"); return; }
-      try { await api("/api/admin/announcement", { title, body, hours: +$("#an_h").value }); toast("Announcement is live"); $("#an_t").value = ""; $("#an_b").value = ""; loadAnnounce(); }
+      const banner = $("#an_bn").checked;
+      const btn = $("#an_go"); btn.disabled = true;
+      try { await api("/api/admin/announcement", { title, body, hours: +$("#an_h").value, banner, format: "md" }); toast("Sent to all players"); $("#an_t").value = ""; ta.value = ""; preview(); loadAnnounce(); }
       catch (e) { toast(e.message); }
+      btn.disabled = false;
     };
     loadAnnounce();
   }
@@ -801,8 +864,8 @@ body.logged-out main{max-width:none}
       const now = new Date().toISOString();
       box.innerHTML = j.announcements.length ? j.announcements.map(a => {
         const live = !a.ended_at && a.starts_at <= now && (!a.ends_at || a.ends_at > now);
-        return `<div class="item"><div class="m"><b>${esc(a.title)} ${live ? '<span class="tag t-on">LIVE</span>' : '<span class="tag t-idle">ENDED</span>'}</b><span class="mu">${esc(a.body)}</span><span class="mu">${esc(when(a.created_at))}${a.ends_at ? " · until " + esc(when(a.ends_at)) : ""}</span></div>${live ? `<div class="acts admin-only"><button class="btn sm ghr" data-end="${a.id}">End</button></div>` : ""}</div>`;
-      }).join("") : '<div class="empty">No announcements yet</div>';
+        return `<div class="item"><div class="m"><b>${esc(a.title)} ${live ? '<span class="tag t-on">BANNER LIVE</span>' : '<span class="tag t-idle">IN INBOX</span>'}</b><div class="fc-rich">${FCRich.render(a.body)}</div><span class="mu">${esc(when(a.created_at))}${a.ends_at ? " · until " + esc(when(a.ends_at)) : ""}</span></div>${live ? `<div class="acts admin-only"><button class="btn sm ghr" data-end="${a.id}">End</button></div>` : ""}</div>`;
+      }).join("") : '<div class="empty">No messages yet</div>';
       box.querySelectorAll("[data-end]").forEach(b => b.onclick = async () => {
         try { await api("/api/admin/announcement/end", { id: +b.dataset.end }); toast("Announcement ended"); loadAnnounce(); } catch (e) { toast(e.message); }
       });
