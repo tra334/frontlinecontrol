@@ -287,7 +287,7 @@ body.logged-out main{max-width:none}
     <button data-t="m"><svg class="i"><use href="#i-flag"/></svg>Missions</button>
     <button data-t="b"><svg class="i"><use href="#i-gift"/></svg>Bonuses</button>
     <div class="nav-grp admin-only">Communicate</div>
-    <button data-t="n"><svg class="i"><use href="#i-mega"/></svg>Announce</button>
+    <button data-t="n"><svg class="i"><use href="#i-mega"/></svg>Global Inbox</button>
     <button data-t="l"><svg class="i"><use href="#i-log"/></svg>Action log</button>
     <button data-t="u"><svg class="i"><use href="#i-grid"/></svg>Icons</button>
   </nav>
@@ -725,10 +725,10 @@ body.logged-out main{max-width:none}
   // ---------- admin action log (cards with names) ----------
   const ACTION_NAMES = { credits: "Credits", ban: "Suspended", unban: "Unsuspended", reset: "Game reset", deletegame: "Game deleted",
     delvehicle: "Vehicle removed", delstation: "Station removed", delhospital: "Hospital removed", movevehicle: "Vehicle moved",
-    setroles: "Roles", deleteuser: "User deleted", removeavatar: "Picture removed", announce: "Announcement", announce_end: "Announcement ended", incident: "Incident", incident_update: "Incident update",
+    setroles: "Roles", deleteuser: "User deleted", removeavatar: "Picture removed", announce: "Announcement", announce_end: "Banner ended", announce_delete: "Message deleted", incident: "Incident", incident_update: "Incident update",
     setrank: "Rank changed", bonus: "Bonus created", bonus_end: "Bonus ended", room_close: "Room closed", room_member_remove: "Removed from room", room_mission_cancel: "Call cancelled", room_message_delete: "Room message deleted", mission_save: "Mission saved", mission_live: "Mission published", builtin_save: "Built-in call saved" };
   const CAT = { credits: "money", unban: "info", ban: "danger", setroles: "info", reset: "warn", deletegame: "danger", deleteuser: "danger", removeavatar: "warn", delvehicle: "danger",
-    delstation: "danger", delhospital: "danger", movevehicle: "info", announce: "info", announce_end: "info", incident: "warn", incident_update: "warn",
+    delstation: "danger", delhospital: "danger", movevehicle: "info", announce: "info", announce_end: "info", announce_delete: "danger", incident: "warn", incident_update: "warn",
     setrank: "info", bonus: "money", bonus_end: "info", room_close: "danger", room_member_remove: "danger", room_mission_cancel: "warn", room_message_delete: "danger" };
   const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
   function relTime(t) {
@@ -761,7 +761,8 @@ body.logged-out main{max-width:none}
       case "delhospital": return { say: A + " removed a hospital or prison from " + P + "'s game", meta: refund };
       case "movevehicle": return { say: A + " moved a vehicle in " + P + "'s game" };
       case "announce": return { say: A + " published <b>" + esc(d.title) + "</b>", meta: "Shown " + (d.hours === "until ended" ? "until ended" : "for " + plural(d.hours, "hour")) };
-      case "announce_end": return { say: A + " ended an announcement" };
+      case "announce_end": return { say: A + " ended a banner" };
+      case "announce_delete": return { say: A + " deleted a message from the global inbox" };
       case "incident": return { say: A + " posted <b>" + esc(d.title) + "</b>", meta: "Status: " + esc(d.status) };
       case "incident_update": return { say: A + " set an incident to " + esc(d.status) };
       case "room_close": return { say: A + " closed the room <b>" + esc(d.room || "") + "</b>", meta: d.code ? "Code " + esc(d.code) : "" };
@@ -795,7 +796,7 @@ body.logged-out main{max-width:none}
 
   // ---------- announcements (inbox message + optional banner in the game) ----------
   async function showAnnounce() {
-    $("#main").innerHTML = `<h3 style="margin-top:4px">New message to all players</h3><div class="card">
+    $("#main").innerHTML = `<h3 style="margin-top:4px">New message to the global inbox</h3><div class="card">
       <input id="an_t" placeholder="Title" maxlength="120" style="margin-bottom:8px">
       <div class="ed-tb" id="an_tb" role="toolbar" aria-label="Formatting">
         <button type="button" data-f="b" title="Bold (Ctrl+B)"><b>B</b></button>
@@ -813,7 +814,7 @@ body.logged-out main{max-width:none}
       <label class="ck"><input type="checkbox" id="an_bn" checked> Also show as a banner when players open the game</label>
       <div class="row"><select id="an_h"><option value="1">Banner for 1 hour</option><option value="24" selected>Banner for 1 day</option><option value="168">Banner for 7 days</option><option value="0">Banner until I end it</option></select><button class="btn pri" id="an_go">Send to everyone</button></div>
       <div class="mu" style="margin-top:8px">Every message goes into the Inbox in the game header, from “Frontline Control Team”. Players can read it but not reply. The banner, if on, can be closed by players.</div></div>
-      <h3>Sent messages</h3><div class="card" id="an_list"><div class="mu">Loading…</div></div>`;
+      <h3>Messages in the global inbox</h3><div class="card" id="an_list"><div class="mu">Loading…</div></div>`;
     const ta = $("#an_b"), pv = $("#an_pv"), lk = $("#an_lk"), lu = $("#an_lu");
     const preview = () => { pv.innerHTML = ta.value.trim() ? FCRich.render(ta.value) : '<span class="mu">Nothing to preview yet</span>'; };
     ta.addEventListener("input", preview);
@@ -863,11 +864,15 @@ body.logged-out main{max-width:none}
       const j = await api("/api/admin/announcements");
       const now = new Date().toISOString();
       box.innerHTML = j.announcements.length ? j.announcements.map(a => {
-        const live = !a.ended_at && a.starts_at <= now && (!a.ends_at || a.ends_at > now);
-        return `<div class="item"><div class="m"><b>${esc(a.title)} ${live ? '<span class="tag t-on">BANNER LIVE</span>' : '<span class="tag t-idle">IN INBOX</span>'}</b><div class="fc-rich">${FCRich.render(a.body)}</div><span class="mu">${esc(when(a.created_at))}${a.ends_at ? " · until " + esc(when(a.ends_at)) : ""}</span></div>${live ? `<div class="acts admin-only"><button class="btn sm ghr" data-end="${a.id}">End</button></div>` : ""}</div>`;
+        const live = a.banner !== 0 && a.banner !== false && !a.ended_at && a.starts_at <= now && (!a.ends_at || a.ends_at > now);
+        return `<div class="item"><div class="m"><b>${esc(a.title)} ${live ? '<span class="tag t-on">BANNER LIVE</span>' : '<span class="tag t-idle">IN INBOX</span>'}</b><div class="fc-rich">${FCRich.render(a.body)}</div><span class="mu">${esc(when(a.created_at))}${a.ends_at ? " · until " + esc(when(a.ends_at)) : ""}</span></div><div class="acts admin-only">${live ? `<button class="btn sm gha" data-end="${a.id}">End banner</button>` : ""}<button class="btn sm ghr" data-del="${a.id}">Delete</button></div></div>`;
       }).join("") : '<div class="empty">No messages yet</div>';
       box.querySelectorAll("[data-end]").forEach(b => b.onclick = async () => {
-        try { await api("/api/admin/announcement/end", { id: +b.dataset.end }); toast("Announcement ended"); loadAnnounce(); } catch (e) { toast(e.message); }
+        try { await api("/api/admin/announcement/end", { id: +b.dataset.end }); toast("Banner ended (message stays in the inbox)"); loadAnnounce(); } catch (e) { toast(e.message); }
+      });
+      box.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+        if (!confirm("Delete this message permanently? It disappears from every player's inbox and can't be brought back.")) return;
+        try { await api("/api/admin/announcement/delete", { id: +b.dataset.del }); toast("Message deleted"); loadAnnounce(); } catch (e) { toast(e.message); }
       });
     } catch (e) { box.innerHTML = '<span style="color:var(--rd)">' + esc(e.message) + "</span>"; }
   }
@@ -1193,7 +1198,7 @@ const MS_VRANK = {pump:0,rt:1,wc:2,alp:3,icu:4,fo:1,wf:2,wru:1,hmu:3,usar:4,irv:
     const users = settled(us), rooms = settled(rm), incs = settled(inc), anns = settled(an), bons = settled(bn), mis = settled(ms), lgs = settled(lg), X = settled(ex) || {};
     const rl = rooms ? rooms.rooms || [] : null;
     const openInc = incs ? (incs.incidents || []).filter(i => i.status !== "resolved") : null;
-    const liveAn = anns ? (anns.announcements || []).filter(a => !a.ended_at && a.starts_at <= nowIso && (!a.ends_at || a.ends_at > nowIso)) : null;
+    const liveAn = anns ? (anns.announcements || []).filter(a => a.banner !== 0 && a.banner !== false && !a.ended_at && a.starts_at <= nowIso && (!a.ends_at || a.ends_at > nowIso)) : null;
     const liveBn = bons ? (bons.bonuses || []).filter(b => Date.parse(b.starts_at) <= now && Date.parse(b.ends_at) > now) : null;
     const drafts = mis ? (mis.missions || []).filter(m => m.status === "draft") : null;
 
