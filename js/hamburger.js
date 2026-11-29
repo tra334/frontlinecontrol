@@ -129,6 +129,7 @@ ${window.Ach ? row("ach", "trophy", "Achievements", Ach.summary() + " unlocked")
 ${row("lb", "trophy", "Leaderboard", si ? "Top 50 players" : "Sign in to see rankings", "", si ? {} : { off: true })}
 ${row("shop", "shop", "Shop", "Upgrades")}
 ${row("forum", "msg", "Forum", si ? "Join the community · signs you in" : "Join the community", "", { noChev: true })}
+${row("icons", "up", "Custom icons", "Your vehicle packs and public packs")}
 ${row("logs", "log", "Logs", "Past calls and earnings")}
 </div>`;
 
@@ -197,6 +198,7 @@ ${si ? row("delacct", "trash", "Delete account", "Cannot be undone. Removes your
 
   const actions = {
     close: () => close(),
+    icons: () => { close(); if (window.fcPacks) fcPacks.open(); },
     claimdaily: () => { try { claimDaily(); } catch (e) { console.error(e); } lastHtml = ""; update(); },
     claimrank: () => { try { claimRank(); } catch (e) { console.error(e); } lastHtml = ""; update(); },
     tab: el => { tab = el.dataset.tab; lastHtml = ""; render(); },
