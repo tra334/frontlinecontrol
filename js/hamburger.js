@@ -118,6 +118,7 @@ ${pendHtml}<div class="hb_grid">
 <div class="hb_card">
 ${row("dailydrop", "gift", "Daily bonus", d.can ? "Claim " + money(d.amt) : "Claimed today", (d.can ? '<span class="hb_pill g">Claim</span>' : "") + `<span class="hb_chev${dailyOpen ? " open" : ""}">${svg("chev", 18)}</span>`, { noChev: true })}
 ${dailyOpen && window.rkDailyH ? `<div class="hb_drop">${rkDailyH()}</div>` : ""}
+${window.xmBonusSub && xmBonusSub() !== null ? row("xmas", "gift", "Christmas bonus", xmBonusSub(), '<span class="hb_pill g">Open</span>') : ""}
 ${gbo.map(o => row("claimgb:" + o.id, "gift", o.title, "Claim " + money(o.amount) + " · ends " + new Date(o.ends_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }), '<span class="hb_pill g">Claim</span>')).join("")}
 ${pend > 0 ? row("rankup", "medal", "Rank-up bonus", pend + " to claim", '<span class="hb_pill g">Claim</span>') : ""}
 ${S.dv || !devBonusOK() ? "" : row("dev", "wrench", "Dev bonus", money(typeof DEVBONUS === "number" ? DEVBONUS : 1000000) + " · one-time", "", { y: true })}
@@ -175,6 +176,7 @@ ${si ? row("delacct", "trash", "Delete account", "Cannot be undone. Removes your
      Settings, Logs, Manual spawn and Debug log screens, which mount themselves into the panel through window.fcPanelMount. */
   const PAGES = {
     ranks: { t: "Ranks", html: () => window.rkFlatH ? rkFlatH() : "" },
+    xmas: { t: "Christmas bonus", html: () => window.xmCardHtml ? xmCardHtml() : "" },
     ach: { t: "Achievements", html: () => window.Ach ? Ach.flatHtml() : "" },
     rankup: { t: "Rank-up bonus", html: () => window.rkRankUpH ? rkRankUpH() : "" },
     lb: { t: "Leaderboard", html: () => `<div class="hb_lb">${window.lbHtml && signedIn() ? lbHtml() : '<div class="hb_panel">Sign in to see the leaderboard.</div>'}</div>` },

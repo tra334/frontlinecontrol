@@ -146,6 +146,14 @@
       ${btn ? `<div class="xm-act">${btn}</div>` : ""}
       <p class="xm-note">${note}</p></div>`;
   }
+  /* one line for the mobile menu's Bonuses section; null hides the row (outside 1 to 24 December) */
+  window.xmBonusSub = function () {
+    const st = xmState();
+    if (st.phase !== "live") return null;
+    const n = st.days.filter(x => x.status === "avail").length;
+    return n ? n + " gift" + (n > 1 ? "s" : "") + " ready" : "All caught up";
+  };
+
   window.xmCardHtml = xmCard;
 
   /* Put the card at the top of the Ranks tab (desktop) and the Ranks page of the mobile menu */
