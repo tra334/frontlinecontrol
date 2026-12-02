@@ -1,0 +1,31 @@
+/* Christmas bonus card: red and green festive panel, snowy background, 24 gift tiles */
+.xm-card{position:relative;overflow:hidden;margin:0 0 12px;padding:14px;border-radius:16px;color:#fff;
+  background:
+    radial-gradient(circle,rgba(255,255,255,.55) 1.2px,transparent 1.6px) 0 0/22px 22px,
+    linear-gradient(160deg,#7f1d1d 0%,#991b1b 45%,#14532d 100%);
+  border:1px solid rgba(255,215,120,.45);box-shadow:0 6px 18px rgba(127,29,29,.25)}
+.xm-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.xm-ttl{font-weight:800;font-size:17px;letter-spacing:.01em;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.xm-sub{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.18);color:#ffe9a8;white-space:nowrap}
+.xm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}
+.xm-t{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:10px;
+  border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.18);color:#fff;font:inherit;text-align:center;min-width:0}
+.xm-t small{font-size:10px;opacity:.85}
+.xm-t b{font-size:15px;line-height:1.2}
+.xm-t span{font-size:10px;opacity:.9}
+.xm-c{background:linear-gradient(180deg,#15803d,#166534);border-color:#86efac}
+.xm-c b{color:#fff}
+.xm-a{cursor:pointer;background:linear-gradient(180deg,#fde68a,#f59e0b);color:#3b0a0a;border:2px solid #fff7d1;
+  box-shadow:0 0 0 0 rgba(253,230,138,.7);animation:xmPulse 1.8s ease-out infinite}
+.xm-a small,.xm-a span{color:#3b0a0a;font-weight:700}
+.xm-a:active{transform:scale(.96)}
+.xm-l{opacity:.55}
+.xm-m{opacity:.35;text-decoration:line-through}
+.xm-act{margin-top:10px}
+.xm-all{width:100%;padding:12px;border:0;border-radius:12px;background:#fff;color:#7f1d1d;font:800 15px system-ui;cursor:pointer}
+.xm-all:active{transform:scale(.98)}
+.xm-note{margin:10px 0 0;font-size:12px;line-height:1.45;color:#ffeccd}
+.xm-tease{background:linear-gradient(160deg,#7f1d1d,#14532d)}
+@keyframes xmPulse{0%{box-shadow:0 0 0 0 rgba(253,230,138,.7)}70%{box-shadow:0 0 0 8px rgba(253,230,138,0)}100%{box-shadow:0 0 0 0 rgba(253,230,138,0)}}
+@media (prefers-reduced-motion:reduce){.xm-a{animation:none}}
+.xm-st{display:block;margin-top:2px;font-style:normal;font-size:10px;font-weight:700;padding:1px 4px;border-radius:6px;background:rgba(255,255,255,.85);color:#14532d;white-space:nowrap}
