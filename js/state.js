@@ -30,7 +30,7 @@ var pm=null;
 const SET_KEY="ukdispatch_settings";
 function getSet(){try{return Object.assign({radioPop:true,nearHosp:true,dbgInd:true,iconStyle:"emoji",mapStyle:"osm"},JSON.parse(localStorage.getItem(SET_KEY))||{})}catch(e){return{radioPop:true,nearHosp:true,dbgInd:true,iconStyle:"emoji",mapStyle:"osm"}}}
 /* ===== building icons: emoji / letter / custom image (custom images live in this browser only) ===== */
-const IMG_KEY="ukdispatch_bldimg",ICO={f:["🚒","F",lci("flame")],p:["🚓","P",lci("siren")],a:["🚑","A",lci("ambulance")],h:["🏥","H",lci("hospital")],aa:["🚁","AA",lci("ambulance")],ph:["🚁","PH",lci("helicopter")],pn:["⛓️","J",lci("columns-4")]},icoIdx=()=>{const s=getSet().iconStyle;return s==="letter"?1:s==="lucide"?2:0};
+const IMG_KEY="ukdispatch_bldimg",ICO={f:["🚒","F",lci("flame")],p:["🚓","P",lci("siren")],a:["🚑","A",lci("ambulance")],h:["🏥","H",lci("hospital")],aa:["🚁","AA",lci("helicopter")],ph:["🚁","PH",lci("helicopter")],pn:["⛓️","J",lci("columns-4")]},icoIdx=()=>{const s=getSet().iconStyle;return s==="letter"?1:s==="lucide"?2:0};
 /* pin-shaped map markers: on by default, switch off in Settings > Icons to get the original rounded squares back */
 const pinOn=()=>getSet().pinShape!==false,pw=h=>pinOn()?'<span class="pi">'+h+'</span>':h;
 let IMGS={};try{IMGS=JSON.parse(localStorage.getItem(IMG_KEY))||{}}catch(e){IMGS={}}
