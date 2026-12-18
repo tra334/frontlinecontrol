@@ -69,6 +69,12 @@
     } catch (e) {}
     let cloud = si ? "Cloud save on" : "This device only";
     if (si) { try { cloud = (cloudMsg || "Cloud save on").replace(/^[^A-Za-z]+/, ""); } catch (e) {} }
+    if (si && window.SRV && SRV.on && SRV.lastSave) {
+      try {
+        const t = new Date(SRV.lastSave);
+        cloud = "Connected · Last saved " + t.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) + " " + t.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      } catch (e) {}
+    }
     const d = dayState();
     const sv = k => S.st.filter(x => x.sv === k).length;
     const dep = S.un.filter(x => x.st !== "idle").length;
