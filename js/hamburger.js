@@ -72,7 +72,7 @@
     if (si && window.SRV && SRV.on && SRV.lastSave) {
       try {
         const t = new Date(SRV.lastSave);
-        cloud = "Connected · Last saved " + t.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) + " " + t.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        cloud = "Connected · Last sync " + t.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) + " " + t.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       } catch (e) {}
     }
     const d = dayState();
