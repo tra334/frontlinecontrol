@@ -51,7 +51,7 @@
 
   function activate() {
     if (SRV.on) return; SRV.on = true;
-    cloudMsg = "✓ Server game"; try { sbStatus(); } catch (e) { /* ignore */ }
+    cloudMsg = "✓ Connected"; SRV.lastSave = Date.now(); try { sbStatus(); } catch (e) { /* ignore */ }
     let busy = Promise.resolve();
     const refresh = () => { try { $("#v").dataset.n = ""; paint(); try { pzUp(); } catch (e) {} if (si && !$("#modal").hidden) drawS(); } catch (e) {} };
     function apply(j) { if (j && j.state) { clock(j);
@@ -60,7 +60,7 @@
       S = j.state; keepLocal(S);
       // close the banner if its call is gone (ended / answered / declined elsewhere) so it can't be tapped when stale
       try { const tb = $("#toast"); if (tb && !tb.hidden && tb.dataset.cm && Array.isArray(S.ms)) { const c = S.ms.find(x => String(x.id) === tb.dataset.cm); if (!c || c.ans) hideCT(tb.dataset.cm); } } catch (e) {}
-      if (had && Array.isArray(S.ms)) { const fresh = S.ms.filter(m => !m.ans && !had.has(m.id)); if (fresh.length) { try { ctoast(fresh[fresh.length - 1]); } catch (e) {} } } try { sbStatus("✓ Server game"); } catch (e) {} refresh(); } }
+      if (had && Array.isArray(S.ms)) { const fresh = S.ms.filter(m => !m.ans && !had.has(m.id)); if (fresh.length) { try { ctoast(fresh[fresh.length - 1]); } catch (e) {} } } SRV.lastSave = Date.now(); try { sbStatus("✓ Connected"); } catch (e) {} refresh(); } }
     const act = body => busy = busy.then(async () => {            // actions go one at a time, in order
       try { const j = await call("/api/action", body); if (!j.ok && j.reason) {
         try { if (window.DebugLog) DebugLog.add("server refused '" + body.type + "': " + j.reason, "warn"); } catch (e) {}
