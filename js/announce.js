@@ -44,10 +44,24 @@
       loaded = true;
       paintBadge();
       if (overlay) paintList();
-      const dismissed = lsGet(SEEN_KEY);
-      const next = items.find(a => a.banner !== false && a.live !== false && !dismissed.includes(a.id));
-      if (next && !document.getElementById("fc_banner")) showBanner(next);
+      maybeShowBanner();
     } catch (e) { /* no server, no inbox */ }
+  }
+
+  /* Banners are for signed-in players who are in the game: never on the sign-in screen, never for logged-out / offline (guest) players.
+     AU (signed-in session) and gameOn come from cloud.js / menus.js. */
+  function inGame() {
+    try {
+      return typeof AU !== "undefined" && !!(AU && AU.user && AU.user.id)
+        && typeof gameOn !== "undefined" && gameOn === true
+        && !document.getElementById("authov") && !document.getElementById("authmap");
+    } catch (e) { return false; }
+  }
+  function maybeShowBanner() {
+    if (!loaded || document.getElementById("fc_banner") || !inGame()) return;
+    const dismissed = lsGet(SEEN_KEY);
+    const next = items.find(a => a.banner !== false && a.live !== false && !dismissed.includes(a.id));
+    if (next) showBanner(next);
   }
 
   /* ---------- banner ---------- */
@@ -128,6 +142,7 @@
     let tries = 0; const t = setInterval(() => { const f = document.getElementById("hd_forum"); if (f && bell && bell.nextElementSibling !== f && f.parentNode === bell.parentNode) f.parentNode.insertBefore(bell, f); if (f || ++tries > 20) clearInterval(t); }, 500);
     setTimeout(load, 1500);
     setInterval(load, POLL_MS);
+    setInterval(maybeShowBanner, 1000);   // shows a waiting banner as soon as the player is signed in and the game has started
     document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
